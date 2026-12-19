@@ -102,7 +102,7 @@
   .skill-btn { cursor: pointer; }
   .skill-btn.filled { background: var(--field); font-weight: 600; border-color: var(--accent); }
 
-  .save-row { margin-top: 28px; display: flex; justify-content: flex-end; }
+  .save-row { margin-top: 28px; display: flex; justify-content: flex-end; align-items: center; gap: 10px; flex-wrap: wrap; }
   .save {
     min-width: 160px;
     height: 52px;
@@ -124,6 +124,48 @@
     letter-spacing: -0.01em;
   }
 
+  .sub-btn {
+    min-width: 150px; height: 52px; padding: 0 18px;
+    border: 1px solid var(--accent); border-radius: 4px;
+    background: var(--surface); color: var(--accent);
+    font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
+  }
+  .sub-btn:hover { background: var(--field); }
+  .sub-btn.filled { background: var(--field); }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .detail-grid label { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 700; }
+  .detail-grid input {
+    width: 100%; height: 38px; padding: 0 10px;
+    border: 1px solid var(--line); border-radius: 4px;
+    background: var(--surface); color: var(--ink); font: inherit; text-align: right;
+  }
+  .detail-grid input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .chk, .tool-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 36px; padding: 0 14px;
+    border: 1px solid var(--line); border-radius: 6px;
+    background: var(--field); color: var(--ink);
+    font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .chk:has(input:checked) { border-color: var(--accent); background: var(--surface); }
+  .chk input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+  .tool-btn:hover { border-color: var(--accent); }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 36px; padding: 0 6px 0 14px;
+    border: 1px solid var(--accent); border-radius: 18px;
+    font-size: 14px; font-weight: 600;
+  }
+  .chip button {
+    height: 24px; padding: 0 10px; border: 0; border-radius: 12px;
+    background: var(--accent); color: var(--accent-ink);
+    font: inherit; font-size: 12px; cursor: pointer;
+  }
+  .skill-list button[aria-current="true"] { font-weight: 700; color: var(--accent); }
+  .mat { display: none; }
+  #tbl.show-mat .mat { display: table-cell; }
+  #tbl.show-mat { min-width: 1180px; }
   .howto { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--line); color: var(--ink-soft); }
   .howto h3 { margin: 0 0 10px; font-size: 18px; color: var(--ink); }
   .howto p { margin: 0 0 12px; font-size: 16px; line-height: 1.65; }
@@ -131,7 +173,7 @@
 
   /* ---------- 기록 테이블 ---------- */
   .table-wrap { overflow-x: auto; }
-  table { width: 100%; border-collapse: separate; border-spacing: 4px; min-width: 600px; }
+  table { width: 100%; border-collapse: separate; border-spacing: 4px; min-width: 560px; }
   th {
     padding: 8px 6px;
     background: var(--field);
@@ -283,13 +325,18 @@
         <input id="f-count" type="text" inputmode="numeric" data-max="6" placeholder="값 입력창" autocomplete="off"></div>
       <div class="field"><label for="f-dan">단 수</label>
         <input id="f-dan" type="text" inputmode="numeric" data-max="5" placeholder="값 입력창" autocomplete="off"></div>
+      <div class="field"><label for="f-coin">획득엽전</label>
+        <input id="f-coin" type="text" inputmode="numeric" data-max="10" placeholder="값 입력창" autocomplete="off"></div>
       <div class="field"><label for="f-ground">사냥터</label>
         <input id="f-ground" type="text" maxlength="7" placeholder="값 입력창" autocomplete="off"></div>
       <div class="field"><label for="f-skill">도술</label>
         <button id="f-skill" type="button" class="skill-btn">창 열기</button></div>
     </div>
 
-    <div class="save-row"><button id="save" type="button" class="save">저장</button></div>
+    <div class="save-row">
+      <button id="detail-open" type="button" class="sub-btn">상세정보입력</button>
+      <button id="save" type="button" class="save">저장</button>
+    </div>
 
     <p class="about">
       혼자 엑셀로 계산하다<br>
@@ -318,12 +365,19 @@
       <h2 id="h-records">기록된 데이터</h2>
       <button id="reset-open" type="button" class="reset-btn">기록초기화</button>
     </div>
+
+    <div class="toolbar">
+      <label class="chk"><input type="checkbox" id="chk-mat"><span>상세정보(재료) 조회</span></label>
+      <button id="ground-open" type="button" class="tool-btn">사냥터별 모아보기</button>
+      <span id="ground-chip" class="chip" hidden><span id="ground-chip-text"></span><button id="ground-clear" type="button">해제</button></span>
+    </div>
     <div class="table-wrap">
-      <table>
+      <table id="tbl">
         <thead>
           <tr>
-            <th>기록<br>날짜</th><th>덱 이름</th><th>초당<br>마리</th><th>분당<br>마리</th>
-            <th>초당 단</th><th>분당<br>단</th><th>사냥터</th><th>도술</th>
+            <th>기록<br>날짜</th><th>덱 이름</th><th>분당<br>마리</th>
+            <th>분당<br>단</th><th>분당<br>엽전</th><th>사냥터</th><th>도술</th>
+            <th class="mat">분당<br>철광석</th><th class="mat">분당<br>옷감</th><th class="mat">분당<br>피혁</th><th class="mat">분당<br>보석</th><th class="mat">분당<br>고급철광석</th><th class="mat">분당<br>고급옷감</th><th class="mat">분당<br>고급피혁</th><th class="mat">분당<br>고급보석</th>
           </tr>
         </thead>
         <tbody id="rows"></tbody>
@@ -362,8 +416,10 @@
   var $ = function (id) { return document.getElementById(id); };
   var el = {
     deck: $('f-deck'), hour: $('f-hour'), min: $('f-min'), sec: $('f-sec'),
-    count: $('f-count'), dan: $('f-dan'), ground: $('f-ground'), skill: $('f-skill'),
-    save: $('save'), rows: $('rows'), empty: $('empty'),
+    count: $('f-count'), dan: $('f-dan'), coin: $('f-coin'), ground: $('f-ground'), skill: $('f-skill'),
+    save: $('save'), rows: $('rows'), empty: $('empty'), tbl: $('tbl'),
+    detailOpen: $('detail-open'), matChk: $('chk-mat'), groundOpen: $('ground-open'),
+    groundChip: $('ground-chip'), groundChipText: $('ground-chip-text'), groundClear: $('ground-clear'),
     toast: $('toast'), overlay: $('overlay'), dialog: $('dialog')
   };
   var currentSkill = '';
@@ -398,14 +454,14 @@
 
     var nums = [
       ['시간', el.hour, 5], ['분', el.min, 5], ['초', el.sec, 5],
-      ['마리 수', el.count, 6], ['단 수', el.dan, 5]
+      ['마리 수', el.count, 6], ['단 수', el.dan, 5], ['획득엽전', el.coin, 10]
     ];
     nums.forEach(function (n) {
       if (!new RegExp('^\\d{0,' + n[2] + '}$').test(n[1].value)) bad.push(n[0]);
     });
 
     var g = el.ground.value.trim();
-    if (g.length > 7 || (g !== '' && !/^\d+/.test(g))) bad.push('사냥터');
+    if (g.length > 7) bad.push('사냥터');
     return bad;
   }
 
@@ -423,14 +479,15 @@
     var bad = validate();
     if (bad.length) { showToast(bad.join(', ') + ' 오류입니다.'); return; }
 
-    var gMatch = el.ground.value.trim().match(/^\d+/);
+    var ground = normalizeGround(el.ground.value);
     var record = {
       at: nowString(),
       deck: el.deck.value,
       h: toInt(el.hour.value), m: toInt(el.min.value), s: toInt(el.sec.value),
-      count: toInt(el.count.value), dan: toInt(el.dan.value),
-      ground: gMatch ? String(parseInt(gMatch[0], 10)) : '0',
-      skill: currentSkill
+      count: toInt(el.count.value), dan: toInt(el.dan.value), coin: toInt(el.coin.value),
+      ground: ground,
+      skill: currentSkill,
+      details: details
     };
 
     var list = loadRecords();
@@ -443,9 +500,11 @@
   }
 
   function resetForm() {
-    ['deck', 'hour', 'min', 'sec', 'count', 'dan', 'ground'].forEach(function (k) { el[k].value = ''; });
+    ['deck', 'hour', 'min', 'sec', 'count', 'dan', 'coin', 'ground'].forEach(function (k) { el[k].value = ''; });
     currentSkill = '';
     syncSkillButton();
+    details = null;
+    syncDetailButton();
   }
 
   function syncSkillButton() {
@@ -458,9 +517,9 @@
     var total = r.h * 3600 + r.m * 60 + r.s;
     var perSec = total > 0 ? r.count / total : 0;
     var perMin = perSec * 60;
-    var danPerSec = (total > 0 && r.count > 0) ? r.dan / r.count / total : 0;
-    var danPerMin = danPerSec * 60;
-    return { perSec: perSec, perMin: perMin, danPerSec: danPerSec, danPerMin: danPerMin };
+    var danPerMin = total > 0 ? r.dan / total * 60 : 0;
+    var coinPerMin = total > 0 ? (r.coin || 0) / total * 60 : 0;
+    return { total: total, perMin: perMin, danPerMin: danPerMin, coinPerMin: coinPerMin };
   }
   function f4(n) { return isFinite(n) ? n.toFixed(4) : '0.0000'; }
 
@@ -473,20 +532,25 @@
   }
 
   function renderRecords() {
-    var list = loadRecords();
+    var all = loadRecords();
+    if (groundFilter !== null && !all.some(function (r) { return r.ground === groundFilter; })) groundFilter = null;
+    var list = groundFilter === null ? all : all.filter(function (r) { return r.ground === groundFilter; });
+    syncGroundChip();
+
+    el.tbl.classList.toggle('show-mat', el.matChk.checked);
     el.rows.textContent = '';
     el.empty.hidden = list.length > 0;
+    el.empty.textContent = '아직 기록이 없습니다. 왼쪽에서 값을 입력하고 저장하세요.';
 
     list.forEach(function (r) {
       var c = calc(r);
       var tr = document.createElement('tr');
       tr.appendChild(cell(r.at, 'date'));
       tr.appendChild(cell(r.deck || '-'));
-      tr.appendChild(cell(f4(c.perSec)));
       tr.appendChild(cell(f4(c.perMin)));
-      tr.appendChild(cell(f4(c.danPerSec)));
       tr.appendChild(cell(f4(c.danPerMin)));
-      tr.appendChild(cell(r.ground + 'K'));
+      tr.appendChild(cell(f4(c.coinPerMin)));
+      tr.appendChild(cell(groundLabel(r.ground)));
 
       var td = document.createElement('td');
       var btn = document.createElement('button');
@@ -495,6 +559,12 @@
       btn.addEventListener('click', function () { openSkillReadOnly(r.skill); });
       td.appendChild(btn);
       tr.appendChild(td);
+
+      MATS.forEach(function (m) {
+        var text = '-';
+        if (r.details) text = f4(c.total > 0 ? (r.details[m[0]] || 0) / c.total * 60 : 0);
+        tr.appendChild(cell(text, 'mat'));
+      });
 
       el.rows.appendChild(tr);
     });
@@ -612,6 +682,123 @@
     el.dialog.appendChild(row);
   }
 
+  /* ---------- 사냥터 표기 / 모아보기 ---------- */
+  var MATS = [
+    ['iron', '철광석'], ['cloth', '옷감'], ['leather', '피혁'], ['gem', '보석'],
+    ['hiIron', '고급철광석'], ['hiCloth', '고급옷감'], ['hiLeather', '고급피혁'], ['hiGem', '고급보석']
+  ];
+  var details = null;
+  var groundFilter = null;
+
+  // 숫자 + 알파벳은 숫자만 저장, 그 외 텍스트(한글 등)는 그대로 저장
+  function normalizeGround(raw) {
+    var g = raw.trim();
+    if (g === '') return '0';
+    if (/^\d+$/.test(g)) return String(parseInt(g, 10));
+    var m = g.match(/^(\d+)[A-Za-z]+$/);
+    if (m) return String(parseInt(m[1], 10));
+    return g;
+  }
+  // 숫자로만 된 사냥터에만 K를 붙임
+  function groundLabel(g) { return /^\d+$/.test(g) ? g + 'K' : g; }
+
+  function syncGroundChip() {
+    el.groundChip.hidden = groundFilter === null;
+    if (groundFilter !== null) el.groundChipText.textContent = '사냥터: ' + groundLabel(groundFilter);
+  }
+
+  function uniqueGrounds() {
+    var seen = Object.create(null), out = [];
+    loadRecords().forEach(function (r) {
+      if (r.ground != null && !seen[r.ground]) { seen[r.ground] = true; out.push(r.ground); }
+    });
+    out.sort(function (a, b) {
+      var an = /^\d+$/.test(a), bn = /^\d+$/.test(b);
+      if (an && bn) return parseInt(a, 10) - parseInt(b, 10);
+      if (an) return -1;
+      if (bn) return 1;
+      return a.localeCompare(b, 'ko');
+    });
+    return out;
+  }
+
+  function openGroundDialog() {
+    el.dialog.textContent = '';
+    el.dialog.appendChild(make('h3', { id: 'dlg-title' }, '사냥터별 모아보기'));
+    var grounds = uniqueGrounds();
+    var ul = make('ul', { 'class': 'skill-list' });
+    if (!grounds.length) {
+      ul.appendChild(make('li', { 'class': 'skill-none' }, '기록된 사냥터가 없습니다.'));
+    } else {
+      var items = [[null, '전체 보기']].concat(grounds.map(function (g) { return [g, groundLabel(g)]; }));
+      items.forEach(function (it) {
+        var li = document.createElement('li');
+        var b = make('button', { type: 'button' }, it[1]);
+        if (it[0] === groundFilter) b.setAttribute('aria-current', 'true');
+        b.addEventListener('click', function () {
+          groundFilter = it[0];
+          renderRecords();
+          closeDialog();
+        });
+        li.appendChild(b);
+        ul.appendChild(li);
+      });
+    }
+    el.dialog.appendChild(ul);
+    var row = make('div', { 'class': 'btn-row' });
+    var close = make('button', { type: 'button' }, '닫기');
+    close.addEventListener('click', closeDialog);
+    row.appendChild(close);
+    el.dialog.appendChild(row);
+    openDialog();
+    var first = ul.querySelector('button');
+    (first || close).focus();
+  }
+
+  /* ---------- 상세정보(재료) 입력 ---------- */
+  function syncDetailButton() {
+    el.detailOpen.textContent = details ? '상세정보입력 (입력됨)' : '상세정보입력';
+    el.detailOpen.classList.toggle('filled', !!details);
+  }
+
+  function openDetailDialog() {
+    el.dialog.textContent = '';
+    el.dialog.appendChild(make('h3', { id: 'dlg-title' }, '상세정보 입력 (재료 획득 개수)'));
+    var grid = make('div', { 'class': 'detail-grid' });
+    var inputs = {};
+    MATS.forEach(function (m) {
+      var wrap = make('div');
+      wrap.appendChild(make('label', { 'for': 'dt-' + m[0] }, m[1]));
+      var inp = make('input', { type: 'text', id: 'dt-' + m[0], inputmode: 'numeric', maxlength: '6', placeholder: '0', autocomplete: 'off' });
+      inp.value = details && details[m[0]] ? String(details[m[0]]) : '';
+      inp.addEventListener('input', function () {
+        var cleaned = inp.value.replace(/\D/g, '').slice(0, 6);
+        if (cleaned !== inp.value) inp.value = cleaned;
+      });
+      inputs[m[0]] = inp;
+      wrap.appendChild(inp);
+      grid.appendChild(wrap);
+    });
+    el.dialog.appendChild(grid);
+
+    var row = make('div', { 'class': 'btn-row' });
+    var save = make('button', { type: 'button', 'class': 'primary' }, '저장');
+    var close = make('button', { type: 'button' }, '닫기');
+    save.addEventListener('click', function () {
+      var d = {};
+      MATS.forEach(function (m) { d[m[0]] = toInt(inputs[m[0]].value); });
+      details = d;
+      syncDetailButton();
+      closeDialog();
+      showToast('저장완료!', true);
+    });
+    close.addEventListener('click', closeDialog);
+    row.appendChild(save); row.appendChild(close);
+    el.dialog.appendChild(row);
+    openDialog();
+    inputs[MATS[0][0]].focus();
+  }
+
   /* ---------- 기록 초기화 ---------- */
   var resetRange = { from: '', to: '' };
 
@@ -708,6 +895,10 @@
 
   /* ---------- 이벤트 ---------- */
   $('reset-open').addEventListener('click', openReset);
+  el.detailOpen.addEventListener('click', openDetailDialog);
+  el.groundOpen.addEventListener('click', openGroundDialog);
+  el.groundClear.addEventListener('click', function () { groundFilter = null; renderRecords(); });
+  el.matChk.addEventListener('change', renderRecords);
   el.save.addEventListener('click', onSave);
   el.skill.addEventListener('click', openSkillInput);
 
