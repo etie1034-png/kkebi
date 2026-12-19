@@ -14,6 +14,7 @@
     --accent: #0e5a63;
     --accent-ink: #ffffff;
     --danger: #a32626;
+    --danger-solid: #c62f2f;
     --field: #eef1f4;
   }
   @media (prefers-color-scheme: dark) {
@@ -26,6 +27,7 @@
       --accent: #4fb3bf;
       --accent-ink: #08262b;
       --danger: #ff8a8a;
+      --danger-solid: #d64545;
       --field: #232c36;
     }
   }
@@ -55,6 +57,18 @@
     letter-spacing: -0.02em;
     text-align: center;
   }
+
+  .head { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; margin-bottom: 36px; }
+  .head h2 { margin: 0; }
+  .reset-btn {
+    height: 40px; padding: 0 20px;
+    border: 0; border-radius: 6px;
+    background: var(--danger-solid); color: #fff;
+    font: inherit; font-size: 15px; font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(198, 47, 47, .35);
+  }
+  .reset-btn:hover { filter: brightness(1.1); }
 
   /* ---------- 입력 영역 ---------- */
   .form-grid {
@@ -219,6 +233,14 @@
     background: var(--field); color: var(--ink);
     font: inherit; cursor: pointer;
   }
+  .btn-row button.danger { background: var(--danger-solid); color: #fff; border-color: var(--danger-solid); font-weight: 600; }
+  .date-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .date-row label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .date-row input {
+    width: 100%; height: 40px; padding: 0 8px;
+    border: 1px solid var(--line); border-radius: 4px;
+    background: var(--surface); color: var(--ink); font: inherit;
+  }
   .btn-row button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 
   /* ---------- 반응형 ---------- */
@@ -275,7 +297,10 @@
   <div class="divider" aria-hidden="true"></div>
 
   <section aria-labelledby="h-records">
-    <h2 id="h-records">기록된 데이터</h2>
+    <div class="head">
+      <h2 id="h-records">기록된 데이터</h2>
+      <button id="reset-open" type="button" class="reset-btn">기록초기화</button>
+    </div>
     <div class="table-wrap">
       <table>
         <thead>
@@ -397,6 +422,7 @@
 
     resetForm();
     renderRecords();
+    showToast('저장완료!', true);
   }
 
   function resetForm() {
@@ -434,7 +460,7 @@
     el.rows.textContent = '';
     el.empty.hidden = list.length > 0;
 
-    list.slice().reverse().forEach(function (r) {
+    list.forEach(function (r) {
       var c = calc(r);
       var tr = document.createElement('tr');
       tr.appendChild(cell(r.at, 'date'));
@@ -569,7 +595,102 @@
     el.dialog.appendChild(row);
   }
 
+  /* ---------- 기록 초기화 ---------- */
+  var resetRange = { from: '', to: '' };
+
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  function openReset() {
+    var dates = loadRecords().map(function (r) { return r.at.slice(0, 10); }).sort();
+    resetRange.from = dates.length ? dates[0] : todayStr();
+    resetRange.to = dates.length ? dates[dates.length - 1] : todayStr();
+    renderResetDialog();
+    openDialog();
+  }
+
+  function renderResetDialog() {
+    el.dialog.textContent = '';
+    el.dialog.appendChild(make('h3', { id: 'dlg-title' }, '기록 초기화'));
+    el.dialog.appendChild(make('p', { 'class': 'sub' }, '삭제할 기간 (기록 날짜 기준, 시작일·종료일 포함)'));
+
+    var row = make('div', { 'class': 'date-row' });
+    var a = make('div'), b = make('div');
+    a.appendChild(make('label', { 'for': 'rs-from' }, '시작일'));
+    var from = make('input', { type: 'date', id: 'rs-from' });
+    from.value = resetRange.from;
+    a.appendChild(from);
+    b.appendChild(make('label', { 'for': 'rs-to' }, '종료일'));
+    var to = make('input', { type: 'date', id: 'rs-to' });
+    to.value = resetRange.to;
+    b.appendChild(to);
+    row.appendChild(a); row.appendChild(b);
+    el.dialog.appendChild(row);
+
+    var btns = make('div', { 'class': 'btn-row' });
+    var range = make('button', { type: 'button', 'class': 'danger' }, '초기화');
+    var all = make('button', { type: 'button', 'class': 'danger' }, '전체초기화');
+    var close = make('button', { type: 'button' }, '닫기');
+    btns.appendChild(range); btns.appendChild(all); btns.appendChild(close);
+    el.dialog.appendChild(btns);
+
+    range.addEventListener('click', function () {
+      resetRange.from = from.value;
+      resetRange.to = to.value;
+      if (!resetRange.from || !resetRange.to) { showToast('시작일과 종료일을 선택하세요.'); return; }
+      if (resetRange.from > resetRange.to) { showToast('시작일이 종료일보다 늦습니다.'); return; }
+      var list = loadRecords();
+      var targets = list.filter(function (r) {
+        var d = r.at.slice(0, 10);
+        return d >= resetRange.from && d <= resetRange.to;
+      });
+      if (!targets.length) { showToast('해당 기간에 기록이 없습니다.'); return; }
+      renderConfirm(resetRange.from + ' ~ ' + resetRange.to + ' 기간의 기록 ' + targets.length + '건이 삭제됩니다.', function () {
+        var keep = list.filter(function (r) {
+          var d = r.at.slice(0, 10);
+          return d < resetRange.from || d > resetRange.to;
+        });
+        finishReset(keep);
+      });
+    });
+
+    all.addEventListener('click', function () {
+      resetRange.from = from.value;
+      resetRange.to = to.value;
+      var n = loadRecords().length;
+      if (!n) { showToast('삭제할 기록이 없습니다.'); return; }
+      renderConfirm('기록된 모든 데이터 ' + n + '건이 삭제됩니다.', function () { finishReset([]); });
+    });
+
+    close.addEventListener('click', closeDialog);
+    range.focus();
+  }
+
+  function renderConfirm(message, onYes) {
+    el.dialog.textContent = '';
+    el.dialog.appendChild(make('h3', { id: 'dlg-title' }, '초기화 확인'));
+    el.dialog.appendChild(make('p', { 'class': 'skill-view' }, message + '\n\n정말 초기화하시겠습니까?'));
+    var row = make('div', { 'class': 'btn-row' });
+    var no = make('button', { type: 'button' }, '아니오');
+    var yes = make('button', { type: 'button', 'class': 'danger' }, '예');
+    no.addEventListener('click', renderResetDialog);
+    yes.addEventListener('click', onYes);
+    row.appendChild(no); row.appendChild(yes);
+    el.dialog.appendChild(row);
+    no.focus();
+  }
+
+  function finishReset(keep) {
+    if (!saveRecords(keep)) { showToast('저장 공간 오류입니다. 브라우저 저장소를 확인하세요.'); return; }
+    renderRecords();
+    closeDialog();
+    showToast('초기화완료!', true);
+  }
+
   /* ---------- 이벤트 ---------- */
+  $('reset-open').addEventListener('click', openReset);
   el.save.addEventListener('click', onSave);
   el.skill.addEventListener('click', openSkillInput);
 
