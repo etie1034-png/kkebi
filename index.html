@@ -329,7 +329,7 @@
       <div class="field"><label for="f-coin">획득엽전</label>
         <input id="f-coin" type="text" inputmode="numeric" data-max="10" placeholder="값 입력창" autocomplete="off"></div>
       <div class="field"><label for="f-ground">사냥터</label>
-        <input id="f-ground" type="text" maxlength="7" placeholder="값 입력창" autocomplete="off"></div>
+        <input id="f-ground" type="text" maxlength="10" placeholder="값 입력창" autocomplete="off"></div>
       <div class="field"><label for="f-skill">도술</label>
         <button id="f-skill" type="button" class="skill-btn">창 열기</button></div>
     </div>
@@ -462,7 +462,7 @@
     });
 
     var g = el.ground.value.trim();
-    if (g.length > 7) bad.push('사냥터');
+    if (g.length > 10) bad.push('사냥터');
     return bad;
   }
 
