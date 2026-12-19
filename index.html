@@ -1,11 +1,580 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <title>나의 홈페이지</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사냥 기록 계산기</title>
+<style>
+  :root {
+    --bg: #f3f5f7;
+    --surface: #ffffff;
+    --ink: #1b2530;
+    --ink-soft: #5b6775;
+    --line: #c9d1d9;
+    --accent: #0e5a63;
+    --accent-ink: #ffffff;
+    --danger: #a32626;
+    --field: #eef1f4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12171d;
+      --surface: #1a2129;
+      --ink: #e6ebf0;
+      --ink-soft: #94a1af;
+      --line: #36424e;
+      --accent: #4fb3bf;
+      --accent-ink: #08262b;
+      --danger: #ff8a8a;
+      --field: #232c36;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Pretendard", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .wrap {
+    display: grid;
+    grid-template-columns: minmax(380px, 0.7fr) 1px minmax(0, 1.5fr);
+    gap: 0 32px;
+    max-width: none;
+    margin: 0;
+    padding: 48px 28px 64px;
+    min-height: 100vh;
+  }
+  .divider { background: var(--line); }
+  h2 {
+    margin: 0 0 36px;
+    font-size: 30px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    text-align: center;
+  }
+
+  /* ---------- 입력 영역 ---------- */
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px 12px;
+  }
+  .field label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .field input[type="text"], .field .skill-btn {
+    width: 100%;
+    height: 40px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    text-align: center;
+  }
+  .field input::placeholder { color: var(--ink-soft); opacity: .7; }
+  .field input:focus, button:focus-visible, .skill-btn:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .skill-btn { cursor: pointer; }
+  .skill-btn.filled { background: var(--field); font-weight: 600; border-color: var(--accent); }
+
+  .save-row { margin-top: 28px; display: flex; justify-content: flex-end; }
+  .save {
+    min-width: 160px;
+    height: 52px;
+    border: 0;
+    border-radius: 4px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font: inherit;
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .save:hover { filter: brightness(1.08); }
+  .about {
+    margin: 72px 0 0;
+    font-size: 22px;
+    line-height: 1.55;
+    color: var(--ink-soft);
+    letter-spacing: -0.01em;
+  }
+
+  /* ---------- 기록 테이블 ---------- */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: separate; border-spacing: 4px; min-width: 600px; }
+  th {
+    padding: 8px 6px;
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  td {
+    padding: 8px 6px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    font-size: 13px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    word-break: break-all;
+  }
+  td.date { font-size: 11.5px; line-height: 1.3; }
+  td button {
+    border: 1px solid var(--line);
+    background: var(--field);
+    color: var(--ink);
+    border-radius: 4px;
+    padding: 3px 8px;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  td button:hover { border-color: var(--accent); }
+  .empty { margin: 40px 0 0; text-align: center; color: var(--ink-soft); }
+
+  /* ---------- 알림 ---------- */
+  #toast {
+    position: fixed;
+    left: 50%;
+    top: 28px;
+    transform: translateX(-50%);
+    max-width: calc(100vw - 32px);
+    padding: 12px 22px;
+    border-radius: 6px;
+    background: var(--danger);
+    color: #fff;
+    font-weight: 600;
+    box-shadow: 0 6px 24px rgba(0,0,0,.25);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 30;
+  }
+  #toast.show { opacity: 1; }
+  #toast.fade { opacity: 0; transition: opacity 1.2s ease; }
+  #toast.light { background: var(--accent); color: var(--accent-ink); }
+
+  /* ---------- 팝업 ---------- */
+  .overlay {
+    position: fixed; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px;
+    background: rgba(10, 16, 22, .5);
+    z-index: 20;
+  }
+  .overlay[hidden] { display: none; }
+  .dialog {
+    width: min(440px, 100%);
+    max-height: 86vh;
+    overflow-y: auto;
+    padding: 24px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+  }
+  .dialog h3 { margin: 0 0 14px; font-size: 18px; }
+  .dialog .sub { margin: 14px 0 6px; font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+  .skill-list {
+    list-style: none; margin: 0; padding: 0;
+    max-height: 180px; overflow-y: auto;
+    border: 1px solid var(--line); border-radius: 4px;
+  }
+  .skill-list li + li { border-top: 1px solid var(--line); }
+  .skill-list button {
+    display: block; width: 100%;
+    padding: 9px 12px;
+    border: 0; background: transparent; color: var(--ink);
+    font: inherit; text-align: left; cursor: pointer;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .skill-list button:hover, .skill-list button:focus-visible { background: var(--field); }
+  .skill-none { padding: 10px 12px; color: var(--ink-soft); font-size: 14px; }
+  textarea {
+    width: 100%; min-height: 110px; resize: vertical;
+    padding: 10px; border: 1px solid var(--line); border-radius: 4px;
+    background: var(--surface); color: var(--ink); font: inherit;
+  }
+  .skill-view {
+    margin: 0; padding: 12px; min-height: 80px;
+    background: var(--field); border-radius: 4px;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .btn-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  .btn-row button {
+    min-width: 76px; height: 38px; padding: 0 16px;
+    border: 1px solid var(--line); border-radius: 4px;
+    background: var(--field); color: var(--ink);
+    font: inherit; cursor: pointer;
+  }
+  .btn-row button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+
+  /* ---------- 반응형 ---------- */
+  @media (max-width: 960px) {
+    .wrap { grid-template-columns: minmax(0, 1fr); gap: 40px 0; padding: 32px 20px 48px; min-height: 0; }
+    .divider { height: 1px; width: 100%; }
+    .form-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .about { margin-top: 40px; font-size: 18px; }
+  }
+  @media (max-width: 560px) {
+    .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    h2 { font-size: 24px; margin-bottom: 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #toast.fade { transition-duration: .01s; }
+  }
+</style>
 </head>
 <body>
-    <h1>안녕하세요!</h1>
-    <p>GitHub Pages로 만든 첫 번째 웹사이트입니다.</p>
+
+<main class="wrap">
+  <section aria-labelledby="h-input">
+    <h2 id="h-input">기록할 데이터</h2>
+
+    <div class="form-grid">
+      <div class="field"><label for="f-deck">덱 이름</label>
+        <input id="f-deck" type="text" maxlength="10" placeholder="값 입력창" autocomplete="off"></div>
+      <div class="field"><label for="f-hour">시간</label>
+        <input id="f-hour" type="text" inputmode="numeric" data-max="5" placeholder="값 입력창" autocomplete="off"></div>
+      <div class="field"><label for="f-min">분</label>
+        <input id="f-min" type="text" inputmode="numeric" data-max="5" placeholder="값 입력창" autocomplete="off"></div>
+      <div class="field"><label for="f-sec">초</label>
+        <input id="f-sec" type="text" inputmode="numeric" data-max="5" placeholder="값 입력창" autocomplete="off"></div>
+      <div class="field"><label for="f-count">마리 수</label>
+        <input id="f-count" type="text" inputmode="numeric" data-max="6" placeholder="값 입력창" autocomplete="off"></div>
+      <div class="field"><label for="f-dan">단 수</label>
+        <input id="f-dan" type="text" inputmode="numeric" data-max="5" placeholder="값 입력창" autocomplete="off"></div>
+      <div class="field"><label for="f-ground">사냥터</label>
+        <input id="f-ground" type="text" maxlength="7" placeholder="값 입력창" autocomplete="off"></div>
+      <div class="field"><label for="f-skill">도술</label>
+        <button id="f-skill" type="button" class="skill-btn">창 열기</button></div>
+    </div>
+
+    <div class="save-row"><button id="save" type="button" class="save">저장</button></div>
+
+    <p class="about">
+      혼자 엑셀로 계산하다<br>
+      매번 귀찮아서 임시로 만든<br>
+      계산 겸 기록사이트<br>
+      데이터는 로컬에 저장됩니다
+    </p>
+  </section>
+
+  <div class="divider" aria-hidden="true"></div>
+
+  <section aria-labelledby="h-records">
+    <h2 id="h-records">기록된 데이터</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>기록<br>날짜</th><th>덱 이름</th><th>초당<br>마리</th><th>분당<br>마리</th>
+            <th>초당 단</th><th>분당<br>단</th><th>사냥터</th><th>도술</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p id="empty" class="empty" hidden>아직 기록이 없습니다. 왼쪽에서 값을 입력하고 저장하세요.</p>
+  </section>
+</main>
+
+<div id="toast" role="alert" aria-live="assertive"></div>
+
+<div id="overlay" class="overlay" hidden>
+  <div id="dialog" class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title"></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'hunt-records-v1';
+
+  /* ---------- 저장소 ---------- */
+  function loadRecords() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  function saveRecords(list) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); return true; }
+    catch (e) { return false; }
+  }
+
+  /* ---------- 요소 ---------- */
+  var $ = function (id) { return document.getElementById(id); };
+  var el = {
+    deck: $('f-deck'), hour: $('f-hour'), min: $('f-min'), sec: $('f-sec'),
+    count: $('f-count'), dan: $('f-dan'), ground: $('f-ground'), skill: $('f-skill'),
+    save: $('save'), rows: $('rows'), empty: $('empty'),
+    toast: $('toast'), overlay: $('overlay'), dialog: $('dialog')
+  };
+  var currentSkill = '';
+
+  /* ---------- 숫자 입력 필터 (숫자만, 자릿수 제한) ---------- */
+  document.querySelectorAll('input[data-max]').forEach(function (input) {
+    var max = parseInt(input.getAttribute('data-max'), 10);
+    input.addEventListener('input', function () {
+      var cleaned = input.value.replace(/\D/g, '').slice(0, max);
+      if (cleaned !== input.value) input.value = cleaned;
+    });
+  });
+
+  /* ---------- 알림 (2초 유지 후 서서히 사라짐) ---------- */
+  var toastTimer = null, toastEndTimer = null;
+  function showToast(message, isInfo) {
+    clearTimeout(toastTimer); clearTimeout(toastEndTimer);
+    el.toast.textContent = message;
+    el.toast.className = 'show' + (isInfo ? ' light' : '');
+    void el.toast.offsetWidth;
+    toastTimer = setTimeout(function () {
+      el.toast.className = 'fade' + (isInfo ? ' light' : '');
+      toastEndTimer = setTimeout(function () { el.toast.className = ''; }, 1250);
+    }, 2000);
+  }
+
+  /* ---------- 검증 ---------- */
+  function validate() {
+    var bad = [];
+    var deck = el.deck.value;
+    if (Array.from(deck).length > 10) bad.push('덱 이름');
+
+    var nums = [
+      ['시간', el.hour, 5], ['분', el.min, 5], ['초', el.sec, 5],
+      ['마리 수', el.count, 6], ['단 수', el.dan, 5]
+    ];
+    nums.forEach(function (n) {
+      if (!new RegExp('^\\d{0,' + n[2] + '}$').test(n[1].value)) bad.push(n[0]);
+    });
+
+    var g = el.ground.value.trim();
+    if (g.length > 7 || (g !== '' && !/^\d+/.test(g))) bad.push('사냥터');
+    return bad;
+  }
+
+  function toInt(v) { return v === '' ? 0 : parseInt(v, 10); }
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function nowString() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' +
+           pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  }
+
+  /* ---------- 저장 ---------- */
+  function onSave() {
+    var bad = validate();
+    if (bad.length) { showToast(bad.join(', ') + ' 오류입니다.'); return; }
+
+    var gMatch = el.ground.value.trim().match(/^\d+/);
+    var record = {
+      at: nowString(),
+      deck: el.deck.value,
+      h: toInt(el.hour.value), m: toInt(el.min.value), s: toInt(el.sec.value),
+      count: toInt(el.count.value), dan: toInt(el.dan.value),
+      ground: gMatch ? String(parseInt(gMatch[0], 10)) : '0',
+      skill: currentSkill
+    };
+
+    var list = loadRecords();
+    list.push(record);
+    if (!saveRecords(list)) { showToast('저장 공간 오류입니다. 브라우저 저장소를 확인하세요.'); return; }
+
+    resetForm();
+    renderRecords();
+  }
+
+  function resetForm() {
+    ['deck', 'hour', 'min', 'sec', 'count', 'dan', 'ground'].forEach(function (k) { el[k].value = ''; });
+    currentSkill = '';
+    syncSkillButton();
+  }
+
+  function syncSkillButton() {
+    el.skill.textContent = currentSkill ? '입력됨 (보기)' : '창 열기';
+    el.skill.classList.toggle('filled', !!currentSkill);
+  }
+
+  /* ---------- 계산 ---------- */
+  function calc(r) {
+    var total = r.h * 3600 + r.m * 60 + r.s;
+    var perSec = total > 0 ? r.count / total : 0;
+    var perMin = perSec * 60;
+    var danPerSec = (total > 0 && r.count > 0) ? r.dan / r.count / total : 0;
+    var danPerMin = danPerSec * 60;
+    return { perSec: perSec, perMin: perMin, danPerSec: danPerSec, danPerMin: danPerMin };
+  }
+  function f4(n) { return isFinite(n) ? n.toFixed(4) : '0.0000'; }
+
+  /* ---------- 기록 표 ---------- */
+  function cell(text, cls) {
+    var td = document.createElement('td');
+    if (cls) td.className = cls;
+    td.textContent = text;
+    return td;
+  }
+
+  function renderRecords() {
+    var list = loadRecords();
+    el.rows.textContent = '';
+    el.empty.hidden = list.length > 0;
+
+    list.slice().reverse().forEach(function (r) {
+      var c = calc(r);
+      var tr = document.createElement('tr');
+      tr.appendChild(cell(r.at, 'date'));
+      tr.appendChild(cell(r.deck || '-'));
+      tr.appendChild(cell(f4(c.perSec)));
+      tr.appendChild(cell(f4(c.perMin)));
+      tr.appendChild(cell(f4(c.danPerSec)));
+      tr.appendChild(cell(f4(c.danPerMin)));
+      tr.appendChild(cell(r.ground + 'K'));
+
+      var td = document.createElement('td');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = '창 열기';
+      btn.addEventListener('click', function () { openSkillReadOnly(r.skill); });
+      td.appendChild(btn);
+      tr.appendChild(td);
+
+      el.rows.appendChild(tr);
+    });
+  }
+
+  /* ---------- 팝업 공통 ---------- */
+  var lastFocus = null;
+  function openDialog() {
+    lastFocus = document.activeElement;
+    el.overlay.hidden = false;
+  }
+  function closeDialog() {
+    el.overlay.hidden = true;
+    el.dialog.textContent = '';
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  el.overlay.addEventListener('mousedown', function (e) { if (e.target === el.overlay) closeDialog(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !el.overlay.hidden) closeDialog(); });
+
+  function make(tag, attrs, text) {
+    var n = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  /* 기록된 데이터의 도술: 닫기만 */
+  function openSkillReadOnly(text) {
+    el.dialog.textContent = '';
+    el.dialog.appendChild(make('h3', { id: 'dlg-title' }, '도술'));
+    el.dialog.appendChild(make('p', { 'class': 'skill-view' }, text || '(입력된 내용 없음)'));
+    var row = make('div', { 'class': 'btn-row' });
+    var close = make('button', { type: 'button' }, '닫기');
+    close.addEventListener('click', closeDialog);
+    row.appendChild(close);
+    el.dialog.appendChild(row);
+    openDialog();
+    close.focus();
+  }
+
+  /* 입력 영역의 도술 */
+  function openSkillInput() {
+    if (currentSkill) renderSkillView(); else renderSkillEdit();
+    openDialog();
+    var first = el.dialog.querySelector('textarea, button');
+    if (first) first.focus();
+  }
+
+  function renderSkillView() {
+    el.dialog.textContent = '';
+    el.dialog.appendChild(make('h3', { id: 'dlg-title' }, '도술'));
+    el.dialog.appendChild(make('p', { 'class': 'skill-view' }, currentSkill));
+    var row = make('div', { 'class': 'btn-row' });
+    var edit = make('button', { type: 'button' }, '수정');
+    var close = make('button', { type: 'button', 'class': 'primary' }, '닫기');
+    edit.addEventListener('click', function () {
+      currentSkill = '';
+      syncSkillButton();
+      renderSkillEdit();
+      var ta = el.dialog.querySelector('textarea');
+      if (ta) ta.focus();
+    });
+    close.addEventListener('click', closeDialog);
+    row.appendChild(edit); row.appendChild(close);
+    el.dialog.appendChild(row);
+  }
+
+  function uniqueSkills() {
+    var seen = Object.create(null), out = [];
+    loadRecords().forEach(function (r) {
+      var t = (r.skill || '').trim();
+      if (t && !seen[t]) { seen[t] = true; out.push(t); }
+    });
+    return out;
+  }
+
+  function renderSkillEdit() {
+    el.dialog.textContent = '';
+    el.dialog.appendChild(make('h3', { id: 'dlg-title' }, '도술 입력'));
+
+    el.dialog.appendChild(make('p', { 'class': 'sub' }, '기록된 도술에서 선택'));
+    var ul = make('ul', { 'class': 'skill-list' });
+    var skills = uniqueSkills();
+    if (!skills.length) {
+      ul.appendChild(make('li', { 'class': 'skill-none' }, '기록된 도술이 없습니다.'));
+    } else {
+      skills.forEach(function (t) {
+        var li = document.createElement('li');
+        var b = make('button', { type: 'button', title: t }, t.split('\n')[0]);
+        b.addEventListener('click', function () {
+          currentSkill = t;
+          syncSkillButton();
+          closeDialog();
+        });
+        li.appendChild(b);
+        ul.appendChild(li);
+      });
+    }
+    el.dialog.appendChild(ul);
+
+    el.dialog.appendChild(make('p', { 'class': 'sub' }, '직접 입력'));
+    var ta = make('textarea', { 'aria-label': '도술 내용', placeholder: '도술 내용을 입력하세요' });
+    el.dialog.appendChild(ta);
+
+    var row = make('div', { 'class': 'btn-row' });
+    var close = make('button', { type: 'button' }, '닫기');
+    var ok = make('button', { type: 'button', 'class': 'primary' }, '입력');
+    close.addEventListener('click', closeDialog);
+    ok.addEventListener('click', function () {
+      currentSkill = ta.value.trim();
+      syncSkillButton();
+      closeDialog();
+    });
+    row.appendChild(close); row.appendChild(ok);
+    el.dialog.appendChild(row);
+  }
+
+  /* ---------- 이벤트 ---------- */
+  el.save.addEventListener('click', onSave);
+  el.skill.addEventListener('click', openSkillInput);
+
+  renderRecords();
+})();
+</script>
 </body>
 </html>
