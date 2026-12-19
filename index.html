@@ -157,6 +157,7 @@
     border: 1px solid var(--accent); border-radius: 18px;
     font-size: 14px; font-weight: 600;
   }
+  .chip[hidden] { display: none; }
   .chip button {
     height: 24px; padding: 0 10px; border: 0; border-radius: 12px;
     background: var(--accent); color: var(--accent-ink);
@@ -704,7 +705,7 @@
 
   function syncGroundChip() {
     el.groundChip.hidden = groundFilter === null;
-    if (groundFilter !== null) el.groundChipText.textContent = '사냥터: ' + groundLabel(groundFilter);
+    el.groundChipText.textContent = groundFilter !== null ? '사냥터: ' + groundLabel(groundFilter) : '';
   }
 
   function uniqueGrounds() {
