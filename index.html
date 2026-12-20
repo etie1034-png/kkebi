@@ -197,6 +197,30 @@
     padding: 8px 10px; background: var(--field); border-radius: 4px; font-size: 14px;
   }
   .info-grid .it span:last-child { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .admin-btn {
+    position: fixed; top: 12px; left: 12px; z-index: 15;
+    width: 36px; height: 36px; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--line); border-radius: 50%;
+    background: var(--surface); color: var(--ink-soft);
+    cursor: pointer; box-shadow: 0 2px 10px rgba(0, 0, 0, .12);
+  }
+  .admin-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .admin-btn svg { width: 20px; height: 20px; }
+  .login-field { margin-bottom: 10px; }
+  .login-field label { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 700; }
+  .login-field input {
+    width: 100%; height: 40px; padding: 0 10px;
+    border: 1px solid var(--line); border-radius: 4px;
+    background: var(--surface); color: var(--ink); font: inherit;
+  }
+  .info-grid.one { grid-template-columns: 1fr; }
+  .link-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 40px; padding: 0 18px; border-radius: 4px;
+    background: var(--accent); color: var(--accent-ink);
+    font-weight: 600; text-decoration: none;
+  }
   .howto { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--line); color: var(--ink-soft); }
   .howto h3 { margin: 0 0 10px; font-size: 18px; color: var(--ink); }
   .howto p { margin: 0 0 12px; font-size: 16px; line-height: 1.65; }
@@ -339,6 +363,9 @@
 </head>
 <body>
 
+<button id="admin-open" type="button" class="admin-btn" aria-label="관리자">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+</button>
 <button id="install-btn" type="button" class="install-btn" hidden>앱 설치</button>
 
 <main class="wrap">
@@ -402,7 +429,7 @@
     </div>
 
     <div class="toolbar">
-      <label class="chk"><input type="checkbox" id="chk-mat"><span>상세정보(재료) 조회</span></label>
+      <label class="chk"><input type="checkbox" id="chk-mat"><span>재료정보 열기</span></label>
       <button id="ground-open" type="button" class="tool-btn">사냥터별 모아보기</button>
       <span id="ground-chip" class="chip" hidden><span id="ground-chip-text"></span><button id="ground-clear" type="button">해제</button></span>
     </div>
@@ -411,7 +438,7 @@
         <thead>
           <tr>
             <th>기록<br>날짜</th><th>덱 이름</th><th>사냥<br>시간</th><th>분당<br>마리</th>
-            <th>분당<br>단</th><th>분당<br>엽전</th><th>분당<br>요혼석</th><th>사냥터</th><th>도술</th><th>상세</th>
+            <th>분당<br>단</th><th>분당<br>엽전</th><th>분당<br>요혼석</th><th>획득<br>정보</th><th>사냥터</th><th>도술</th>
             <th class="mat">분당<br>철광석</th><th class="mat">분당<br>옷감</th><th class="mat">분당<br>피혁</th><th class="mat">분당<br>보석</th><th class="mat">분당<br>고급철광석</th><th class="mat">분당<br>고급옷감</th><th class="mat">분당<br>고급피혁</th><th class="mat">분당<br>고급보석</th><th class="mat">분당<br>별의조각</th>
             <th class="del">삭제</th>
           </tr>
@@ -432,6 +459,10 @@
 <script>
 (function () {
   'use strict';
+
+  // ★ GoatCounter 사이트 코드: https://코드.goatcounter.com 의 '코드' 부분만 따옴표 안에 넣으세요.
+  //   비워두면 방문자 집계를 하지 않아요.
+  var GOATCOUNTER_CODE = 'etie1034';
 
   var STORAGE_KEY = 'hunt-records-v1';
 
@@ -592,6 +623,15 @@
       tr.appendChild(cell(f4(c.danPerMin)));
       tr.appendChild(cell(f4(c.coinPerMin)));
       tr.appendChild(cell(f4(c.yohonPerMin)));
+
+      var itd = document.createElement('td');
+      var ibtn = document.createElement('button');
+      ibtn.type = 'button';
+      ibtn.textContent = '보기';
+      ibtn.addEventListener('click', function () { openRowInfo(r); });
+      itd.appendChild(ibtn);
+      tr.appendChild(itd);
+
       tr.appendChild(cell(groundLabel(r.ground)));
 
       var td = document.createElement('td');
@@ -601,14 +641,6 @@
       btn.addEventListener('click', function () { openSkillReadOnly(r.skill); });
       td.appendChild(btn);
       tr.appendChild(td);
-
-      var itd = document.createElement('td');
-      var ibtn = document.createElement('button');
-      ibtn.type = 'button';
-      ibtn.textContent = '보기';
-      ibtn.addEventListener('click', function () { openRowInfo(r); });
-      itd.appendChild(ibtn);
-      tr.appendChild(itd);
 
       MATS.forEach(function (m) {
         var text = '-';
@@ -1029,6 +1061,87 @@
     close.focus();
   }
 
+  /* ---------- 관리자 / 방문자 통계(GoatCounter) ---------- */
+  // 아이디·비밀번호는 원문이 아니라 SHA-256 해시로만 들어 있어요.
+  var ADMIN_ID_HASH = '5e795e178853c5dc10283093911355aa701a5f74eea778e793284d6b13e41423';
+  var ADMIN_PW_HASH = '427130bb15d5d52c87d12c3e5dab3af50f3e465cd00c646a63803eba5f603d54';
+  var ID_SALT = 'hunt-admin-id:', PW_SALT = 'hunt-admin-pw:';
+
+  function sha256Hex(text) {
+    var data = new TextEncoder().encode(text);
+    return window.crypto.subtle.digest('SHA-256', data).then(function (buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join('');
+    });
+  }
+
+  function loadGoatCounter() {
+    if (!GOATCOUNTER_CODE) return;
+    var sc = document.createElement('script');
+    sc.async = true;
+    sc.setAttribute('data-goatcounter', 'https://' + GOATCOUNTER_CODE + '.goatcounter.com/count');
+    sc.src = 'https://gc.zgo.at/count.js';
+    document.head.appendChild(sc);
+  }
+
+  function openLogin() {
+    el.dialog.textContent = '';
+    el.dialog.appendChild(make('h3', { id: 'dlg-title' }, '관리자 로그인'));
+
+    var f1 = make('div', { 'class': 'login-field' });
+    f1.appendChild(make('label', { 'for': 'lg-id' }, 'ID'));
+    var idIn = make('input', { type: 'text', id: 'lg-id', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+    f1.appendChild(idIn);
+    var f2 = make('div', { 'class': 'login-field' });
+    f2.appendChild(make('label', { 'for': 'lg-pw' }, '비밀번호'));
+    var pwIn = make('input', { type: 'password', id: 'lg-pw', autocomplete: 'off' });
+    f2.appendChild(pwIn);
+    el.dialog.appendChild(f1); el.dialog.appendChild(f2);
+
+    var row = make('div', { 'class': 'btn-row' });
+    var close = make('button', { type: 'button' }, '닫기');
+    var ok = make('button', { type: 'button', 'class': 'primary' }, '로그인');
+    var busy = false;
+    function submit() {
+      if (busy) return;
+      if (!(window.crypto && window.crypto.subtle)) { showToast('이 환경에서는 로그인을 사용할 수 없어요'); return; }
+      busy = true;
+      sha256Hex(ID_SALT + idIn.value.trim()).then(function (h1) {
+        if (h1 !== ADMIN_ID_HASH) { showToast('존재하지 않는 id입니다'); idIn.focus(); return; }
+        return sha256Hex(PW_SALT + pwIn.value).then(function (h2) {
+          if (h2 !== ADMIN_PW_HASH) { showToast('비밀번호가 틀렸습니다'); pwIn.value = ''; pwIn.focus(); return; }
+          openAdmin();
+        });
+      }).then(function () { busy = false; }, function () { busy = false; });
+    }
+    ok.addEventListener('click', submit);
+    [idIn, pwIn].forEach(function (i) { i.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } }); });
+    close.addEventListener('click', closeDialog);
+    row.appendChild(close); row.appendChild(ok);
+    el.dialog.appendChild(row);
+    openDialog();
+    idIn.focus();
+  }
+
+  function openAdmin() {
+    el.dialog.textContent = '';
+    el.dialog.appendChild(make('h3', { id: 'dlg-title' }, '관리자'));
+    el.dialog.appendChild(make('p', { 'class': 'info-sec' }, '방문자 통계'));
+    if (GOATCOUNTER_CODE) {
+      el.dialog.appendChild(make('p', { 'class': 'info-sub' },
+        '일자별 방문자 수는 GoatCounter에서 확인해요. 같은 기기가 다시 열어도 한 번으로 세어요. (GoatCounter 계정으로 로그인해야 볼 수 있어요)'));
+      el.dialog.appendChild(make('a', { 'class': 'link-btn', href: 'https://' + GOATCOUNTER_CODE + '.goatcounter.com', target: '_blank', rel: 'noopener' }, '방문자 통계 열기'));
+    } else {
+      el.dialog.appendChild(make('p', { 'class': 'skill-view' },
+        'GoatCounter가 아직 연결되지 않았어요.\n코드 맨 위의 GOATCOUNTER_CODE에 사이트 코드를 넣으면 방문자 집계가 시작돼요.'));
+    }
+    var row = make('div', { 'class': 'btn-row' });
+    var close = make('button', { type: 'button', 'class': 'primary' }, '닫기');
+    close.addEventListener('click', closeDialog);
+    row.appendChild(close);
+    el.dialog.appendChild(row);
+    close.focus();
+  }
+
   /* ---------- 기록 초기화 ---------- */
   var resetRange = { from: '', to: '' };
 
@@ -1127,6 +1240,7 @@
   /* ---------- 이벤트 ---------- */
   $('reset-open').addEventListener('click', openReset);
   el.deck.addEventListener('click', openDeckDialog);
+  $('admin-open').addEventListener('click', openLogin);
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installPrompt = e; syncInstall(); });
   window.addEventListener('appinstalled', function () { installPrompt = null; syncInstall(); showToast('앱 설치완료!', true); });
   installBtn.addEventListener('click', async function () {
@@ -1140,6 +1254,7 @@
     openInstallHelp();
   });
   syncInstall();
+  loadGoatCounter();
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
   }
