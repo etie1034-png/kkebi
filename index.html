@@ -1256,6 +1256,11 @@
   syncInstall();
   loadGoatCounter();
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    var hadController = !!navigator.serviceWorker.controller, reloading = false;
+    // 새 서비스 워커가 적용되면 한 번 새로고침해서 최신 화면으로 바꿈 (처음 설치할 때는 제외)
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (hadController && !reloading) { reloading = true; location.reload(); }
+    });
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
   }
   el.detailOpen.addEventListener('click', openDetailDialog);
